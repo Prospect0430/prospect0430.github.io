@@ -7,8 +7,10 @@
   <link rel="icon" href="cat.svg">
   <link rel="stylesheet" href="style.css">
   <script src="blog.js" defer></script>
-  <script src="shared.js" defer></script>
-  <script src="main.js" defer></script>
+  <script src="shared.js?v=2" defer></script>
+  <script src="main.js?v=2" defer></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.2/dist/katex.min.css" integrity="sha384-pHXqrv3W6LFGpC4ffQEL90CJmTBI3rdcCWFOTfFiHrD3lMEY5zC3v4hYBhS2YGIi" crossorigin="anonymous">
+<script async src="https://cdn.jsdelivr.net/npm/katex@0.19.2/dist/katex.min.js" integrity="sha384-e3vlPAvhDRdkx+oYeJja1PD+npQ2/+zdMck4nH0/fqHOCK2iDt9S3/RYjeuZwKFJ" crossorigin="anonymous"></script>
 </head>
 <body>
   <header class="wrap">
@@ -24,7 +26,7 @@
     </div>
   </header>
   <main class="wrap" id="page"></main>
-  <footer class="wrap"><span id="copyright"></span><a href="editor.html" id="edit">编辑博客</a></footer>
+  <footer class="wrap"><span id="copyright"></span></footer>
   <dialog id="searchBox" aria-label="搜索文章">
     <div class="searchHead"><input type="search" placeholder="搜索标题、分类或正文…" aria-label="搜索关键词" autocomplete="off"><button aria-label="关闭搜索"></button></div>
     <div id="results"></div>

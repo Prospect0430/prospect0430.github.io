@@ -145,3 +145,5 @@ dialog::backdrop {background:#17171465;backdrop-filter:blur(4px)}
   #filters button {padding:3px 7px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.prose img{display:block;max-width:100%;height:auto;border-radius:10px;margin:1em auto}.prose .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.35em 0}.prose .katex{font-size:1.12em}

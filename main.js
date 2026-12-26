@@ -17,7 +17,7 @@ const item = p => `<a class="row" href="${postURL(p)}"><time>${esc(p.date)}</tim
 const page = $("#page"), box = $("#searchBox"), query = $("dialog input");
 $("#brand").textContent = blog.name;
 $("#copyright").textContent = "© "+new Date().getFullYear()+" "+blog.name;
-$("#edit").insertAdjacentHTML("afterbegin",icon("pen"));
+
 $("#search").innerHTML = icon("search");
 $("dialog button").innerHTML = icon("close");
 function theme() {
@@ -86,10 +86,10 @@ function render(){
       ${p?meta(p)+markdown(p.body):""}<a class="back" href="#/">返回文章列表</a></article>`;
   }
   document.title=(title?title+" · ":"")+blog.name+" 的个人博客";
+  typeset(page);
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",render);
 // 从编辑器按浏览器后退时，也读取刚保存的内容。
 window.addEventListener("pageshow",event=>{if(event.persisted) location.reload();});
-window.addEventListener("storage",event=>{if(event.key===key) location.reload();});
 render();
