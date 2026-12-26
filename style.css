@@ -147,3 +147,14 @@ dialog::backdrop {background:#17171465;backdrop-filter:blur(4px)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .prose img{display:block;max-width:100%;height:auto;border-radius:10px;margin:1em auto}.prose .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.35em 0}.prose .katex{font-size:1.12em}
+
+.prose .table-scroll {max-width:100%;overflow-x:auto;margin:1em 0 2em;border:1px solid var(--line);border-radius:10px}
+.prose table {width:100%;border-collapse:collapse;font-size:1rem;line-height:1.65;overflow-wrap:normal}
+.prose th,.prose td {padding:10px 14px;vertical-align:top;min-width:5em}
+.prose th {background:var(--soft);font-weight:650}
+.prose td {border-top:1px solid var(--line)}
+.prose tr>*+* {border-left:1px solid var(--line)}
+.prose tbody tr:hover {background:var(--soft)}
+.prose td code {white-space:nowrap;background:transparent;padding:0}
+.prose hr {margin:2em 0;border:0;border-top:1px solid var(--line)}
+@media(max-width:680px){.prose th,.prose td{padding:8px 10px}.prose td:last-child{min-width:9em}.prose table{font-size:.94rem}}

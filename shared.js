@@ -32,6 +32,22 @@ function markdown(source) {
     else if (block) out += "<"+block+">"+lines.map(inline).join("<br>")+"</"+block+">";
     lines = []; block = "";
   }
+  // 分列时保留空格位、转义的竖线和行内代码中的运算符。
+  function cells(line){
+    const text=line.trim();
+    const values=[];
+    let value="",code=false,ends=false;
+    for(let j=text.startsWith("|")?1:0;j<text.length;j++){
+      const ch=text[j];
+      ends=false;
+      if(ch==="\\" && text[j+1]==="|"){value+="|";j++;continue;}
+      if(ch==="\x60")code=!code;
+      if(ch==="|"&&!code){values.push(value.trim());value="";ends=true;}
+      else value+=ch;
+    }
+    if(!ends)values.push(value.trim());
+    return values;
+  }
   const rawLines=source.replace(/\r/g,"").split("\n");
   for(let i=0;i<rawLines.length;i++){
     let line=rawLines[i];
@@ -42,6 +58,25 @@ function markdown(source) {
     if (/^\x60{3}/.test(line)) { flush(); fence = !fence; if(fence) block="pre"; continue; }
     if (fence) { lines.push(line); continue; }
     if (!line.trim()) { flush(); continue; }
+    if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){flush();out+="<hr>";continue;}
+    if(line.includes("|") && /^[| :\t-]+$/.test(rawLines[i+1]||"") && rawLines[i+1].includes("|")){
+      const header=cells(line),spec=cells(rawLines[i+1]);
+      if(header.length===spec.length && spec.every(v=>/^:?-+:?$/.test(v))){
+        flush();i++;
+        const align=spec.map(v=>v.endsWith(":")?(v.startsWith(":")?"center":"right"):"left");
+        function row(values,tag){
+          return "<tr>"+align.map((side,n)=>"<"+tag+(tag==="th"?' scope="col"':"")+' style="text-align:'+side+'">'+inline(values[n]||"")+"</"+tag+">").join("")+"</tr>";
+        }
+        out+='<div class="table-scroll" tabindex="0" role="region" aria-label="文章表格"><table><thead>'+row(header,"th")+"</thead><tbody>";
+        while(i+1<rawLines.length && rawLines[i+1].includes("|") && !/^\s*(?:\x60{3}|#|>)/.test(rawLines[i+1])){
+          const values=cells(rawLines[i+1]);
+          if(values.length>header.length)break;
+          out+=row(values,"td");i++;
+        }
+        out+="</tbody></table></div>";
+        continue;
+      }
+    }
     const m = line.match(/^(#{1,4}|>|[-*]|\d+\.)\s+(.*)$/);
     const kind = !m ? "p" : m[1][0]==="#" ? (m[1].length<3?"h2":"h3") :
       m[1]===">" ? "blockquote" : /\d/.test(m[1]) ? "ol" : "ul";
