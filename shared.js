@@ -25,9 +25,9 @@ function markdown(source) {
     }
     return '<span class="formula">'+esc(part)+'</span>';
   }).join("");
-  let out = "", block = "", lines = [], fence = false;
+  let out = "", block = "", lines = [], fence = "", lang = "";
   function flush() {
-    if (block === "pre") out += "<pre><code>"+esc(lines.join("\n"))+"</code></pre>";
+    if (block === "pre") out += '<pre data-lang="'+esc(lang)+'"><code>'+esc(lines.join("\n"))+"</code></pre>";
     else if (block === "ul" || block === "ol") out += "<"+block+">"+lines.map(l=>"<li>"+inline(l)+"</li>").join("")+"</"+block+">";
     else if (block) out += "<"+block+">"+lines.map(inline).join("<br>")+"</"+block+">";
     lines = []; block = "";
@@ -55,8 +55,17 @@ function markdown(source) {
       const end=rawLines.findIndex((l,j)=>j>i && l.trim().endsWith("$"+"$"));
       if(end>i){line=rawLines.slice(i,end+1).join("\n");i=end;}
     }
-    if (/^\x60{3}/.test(line)) { flush(); fence = !fence; if(fence) block="pre"; continue; }
-    if (fence) { lines.push(line); continue; }
+    const boundary=line.match(/^\s{0,3}(\x60{3,}|~{3,})(.*)$/);
+    if(fence){
+      if(boundary && boundary[1][0]===fence[0] && boundary[1].length>=fence.length && !boundary[2].trim()){
+        flush(); fence="";lang="";
+      }else lines.push(line);
+      continue;
+    }
+    if(boundary){
+      flush(); fence=boundary[1]; block="pre";
+      lang=boundary[2].trim().split(/\s/)[0].slice(0,20); continue;
+    }
     if (!line.trim()) { flush(); continue; }
     if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){flush();out+="<hr>";continue;}
     if(line.includes("|") && /^[| :\t-]+$/.test(rawLines[i+1]||"") && rawLines[i+1].includes("|")){
@@ -77,7 +86,7 @@ function markdown(source) {
         continue;
       }
     }
-    const m = line.match(/^(#{1,4}|>|[-*]|\d+\.)\s+(.*)$/);
+    const m = line.match(/^(#{1,6}|>|[-*]|\d+\.)\s+(.*)$/);
     const kind = !m ? "p" : m[1][0]==="#" ? (m[1].length<3?"h2":"h3") :
       m[1]===">" ? "blockquote" : /\d/.test(m[1]) ? "ol" : "ul";
     if (kind !== block || kind.startsWith("h")) flush();
@@ -95,3 +104,22 @@ function typeset(root){
   });
 }
 window.addEventListener("load",()=>typeset(document));
+
+// 列表和搜索使用纯文本。旧版从 Markdown 截出的摘要在显示时清理。
+function plainText(s){
+  return s.replace(/!\[[^\]]*\]\([^)]+\)/g," ").replace(/\[([^\]]+)\]\([^)]+\)/g,"$1")
+    .replace(/^\s{0,3}(?:#{1,6}|>+|[-*+])\s+/gm,"").replace(/[\x60*]|~~/g,"").replace(/\s+/g," ").trim();
+}
+function excerpt(text){
+  const useful=text.replace(/^\s*(?:---+|___+|\*\*\*+)\s*$/gm,"\n")
+    .split(/\n\s*\n/).filter(part=>part.trim()&&!/^\s*(?:#|\x60{3}|~~~|\|)/.test(part));
+  const first=useful.map(plainText).find(Boolean)||plainText(text);
+  return first.length>86 ? first.slice(0,86).trimEnd()+"…" : first;
+}
+function summaryOf(p){
+  return (p.summary||"").trim().split(/\s+---+\s+/)[0] || excerpt(p.body);
+}
+function minutes(text){
+  const count=(text.match(/[\u3400-\u9fff]|[a-zA-Z0-9_]+/g)||[]).length;
+  return Math.max(1,Math.ceil(count/300));
+}

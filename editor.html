@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>编辑博客</title>
+  <title>写作台 · Prospect</title><meta name="robots" content="noindex,nofollow">
   <link rel="icon" href="cat.svg">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=5">
   <style>
     main.wrap {max-width:780px;padding:26px 0 64px}
     .bar {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -16,7 +16,7 @@
     input,select,textarea {display:block;width:100%;padding:.62em .8em;background:var(--paper);border:1px solid var(--muted);border-radius:9px;font-weight:400;margin-top:5px}
     textarea {resize:vertical}
     button,.action {font-size:.95rem;background:var(--soft);padding:7px 15px;border-radius:9px;font-weight:500;cursor:pointer;margin:0}
-    .primary {background:var(--ink)}
+    .primary {background:var(--ink);color:var(--paper)}
     .fields {display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
     .fields>* {min-width:0}
     .help,#status {color:var(--text);font-size:.94rem}
@@ -44,12 +44,62 @@
     button:disabled{opacity:.55;cursor:wait}
     #studio[inert]{opacity:.6}
   </style>
+<style>
+  main.wrap{max-width:1090px}
+  main>.bar:first-child{padding-bottom:20px;border-bottom:1px solid var(--line)}
+  h1{font:700 1.5rem Georgia,"Microsoft Yahei",serif;letter-spacing:-.02em}
+  main>.bar>a,#studio>.bar button{color:var(--muted);font-size:.94rem}
+  #gate{display:grid;grid-template-columns:40% 1fr;max-width:880px;padding:0;background:var(--surf);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+  .gateArt{background:url(images/window.jpg) 83% 50%/cover}
+  .gateForm{padding:clamp(20px,3vw,42px);min-width:0;align-self:center}
+  #gate h2{margin-top:0}
+  #gate summary{font-size:.95rem}
+  .gateForm p,#gate li{color:var(--text);font-size:.95rem}
+  #gate details{margin-bottom:12px}
+  #studio{margin-top:30px}
+  #studio>.bar strong{font-size:1.25rem}
+  input,textarea,select{background:var(--surf);border-color:var(--line)}
+  select{appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:20px}
+  #title{font-size:1.3rem;font-weight:600}
+  button:hover{box-shadow:inset 0 0 0 1px var(--muted)}
+  #new{background:var(--ink);color:var(--paper)}
+  #profile{margin:0 0 26px}
+  .writing{margin-top:22px}
+  .editHead,.seg,.format{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .editHead small{color:var(--muted)}
+  .seg{margin-left:auto;gap:3px}
+  .seg button,.format button{font-size:.875rem;padding:5px 10px}
+  .seg [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+  .format{gap:2px;margin-top:10px;border:1px solid var(--line);border-radius:12px 12px 0 0;background:var(--soft);padding:7px}
+  .panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--surf);border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px}
+  #body,#preview{height:clamp(320px,52vh,660px);margin:0;padding:18px;border:0;resize:none;line-height:1.8;overflow:auto;overscroll-behavior:contain}
+  #body{font-family:Consolas,"Microsoft Yahei",monospace;outline-offset:-3px}
+  #preview{border-left:1px solid var(--line);font-size:1rem}
+  .writing:not([data-panel="both"]) .panels{display:block}
+  .writing[data-panel="write"] #preview,.writing[data-panel="read"] #body{display:none}
+  .actions{z-index:1;box-shadow:0 -8px 20px var(--paper)}
+  .actions p{font-size:.9rem}
+  .actions a{text-decoration:underline;color:var(--accent)}
+  #deployment:not(:empty){margin-top:4px}
+  @media(max-width:740px){
+    #gate{display:block;margin-top:18px}.gateArt{height:145px;background-position:80% 65%}
+    #choose{flex-basis:100%}
+    .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .fields label:last-child{grid-column:1/-1}
+    .seg [data-panel="both"]{display:none}
+    .writing[data-panel="both"] .panels{display:block}
+    .writing[data-panel="both"] #preview{display:none}
+    .seg{gap:2px}.editHead{gap:6px}.seg button{padding:5px 8px}
+    .actions{padding:10px 0}
+    #delete{margin-left:0}
+  }
+</style>
 </head>
 <body>
 <main class="wrap">
-  <div class="bar"><h1><img width="36" src="cat.svg" alt="">编辑博客</h1><a href="index.html">返回首页</a></div>
+  <div class="bar"><h1><img width="36" src="cat.svg" alt="">Prospect · 写作台</h1><a href="index.html">返回首页</a></div>
 
-<section id="gate">
+<section id="gate"><div class="gateArt" aria-hidden="true"></div><div class="gateForm">
   <h2>站长登录</h2><p>仅限 Prospect0430 管理博客。使用 GitHub 细粒度令牌验证身份，刷新或退出后需要重新验证。</p>
   <details><summary>第一次使用，如何获取令牌？</summary>
   <ol><li>打开 <a href="https://github.com/settings/personal-access-tokens/new?name=Prospect-Blog&amp;target_name=Prospect0430&amp;expires_in=30&amp;contents=write" target="_blank" rel="noopener noreferrer">GitHub 令牌创建页</a>。</li>
@@ -59,11 +109,11 @@
   <label>GitHub 细粒度令牌<input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
   <button id="login" class="primary">验证并同步文章</button>
   <p class="help" id="notice" role="status">令牌只发给 GitHub API，不写入草稿或网页存储。</p>
-</section>
+</div></section>
 <section id="studio" hidden>
   <div class="bar"><strong>Prospect0430 · 写作台</strong><button id="logout">退出登录</button></div>
   <p class="help" id="hint">草稿只保存在本机。发布会公开当前列表中的全部内容，含个人介绍。跨设备写作前请重新登录同步。</p>
-  <div class="toolbar"><button id="restore" hidden>恢复本机草稿</button><button id="legacy" hidden>查看旧版草稿</button></div>
+  <div class="toolbar"><button id="recover" hidden>恢复自动保存</button><button id="restore" hidden>恢复本机草稿</button><button id="legacy" hidden>查看旧版草稿</button></div>
   <details id="profile"><summary>昵称、首页简介和关于我</summary>
     <label>昵称<input id="name" maxlength="24"></label>
     <label>首页简介<textarea id="intro" rows="2"></textarea></label>
@@ -72,7 +122,7 @@
   <div class="bar">
     <select aria-label="选择文章" id="choose"></select>
     <button id="new">写新文章</button>
-    <button id="import">导入 .md</button><input type="file" accept=".md,.markdown,.txt" hidden id="file">
+    <button id="import">导入新文章</button><button id="replaceMd">替换当前正文</button><input type="file" accept=".md,.markdown,.txt" hidden id="file">
   </div>
   <section id="form">
     <label>文章标题<input id="title" placeholder="给这篇文章起个名字"></label>
@@ -86,17 +136,17 @@
     </div>
     <label id="customField" hidden>新分类名称<input id="customName" placeholder="例如：数学" autocomplete="off"></label>
     <label>摘要<textarea id="summary" rows="2" placeholder="不填时自动截取正文开头"></textarea></label>
-    <label>正文<textarea id="body" rows="12" placeholder="支持 Markdown 标题、加粗、列表、引用、链接和代码块"></textarea></label>
+    <div class="writing" data-panel="both"><div class="editHead"><strong>正文</strong><small id="count"></small><div class="seg"><button data-panel="write">写作</button><button data-panel="both" aria-pressed="true">分栏</button><button data-panel="read">预览</button></div></div><div class="format"><button data-md="heading">标题</button><button data-md="bold"><b>加粗</b></button><button data-md="code">代码块</button><button data-md="math">公式</button><button data-md="table">表格</button><button data-md="link">链接</button></div><div class="panels"><textarea id="body" aria-label="正文" rows="15" placeholder="支持 Markdown 标题、加粗、列表、引用、链接和代码块"></textarea><article id="preview" class="prose"></article></div></div>
     <div class="toolbar"><button id="insert">插入图片</button><button id="cover">上传封面</button><input type="file" id="photo" accept="image/jpeg,image/png,image/webp" hidden></div>
     <p class="help">图片会压缩后随文章上传。公式用 $x^2$ 或两对双美元符号包裹。Obsidian 本地附件请单独插入。</p>
-    <details><summary>预览正文</summary><article class="prose" id="preview"></article></details>
+
   </section>
   <div class="actions">
     <div class="bar"><button id="publish">发布更新</button><button id="save">保存草稿</button><button id="download">导出 blog.js</button><button id="delete">删除本篇</button></div>
-    <p role="status" id="status"></p>
+    <p role="status" id="status"></p><p id="deployment" aria-live="polite"></p>
   </div>
 </section>
 </main>
-<script src="shared.js?v=3"></script><script src="editor.js?v=3"></script>
+<script src="shared.js?v=5"></script><script src="editor.js?v=5"></script>
 </body>
 </html>
