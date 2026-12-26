@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>写作台 · Prospect</title><meta name="robots" content="noindex,nofollow">
   <link rel="icon" href="cat.svg">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <style>
     main.wrap {max-width:780px;padding:26px 0 64px}
     .bar {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -94,6 +94,33 @@
     #delete{margin-left:0}
   }
 </style>
+<style>
+  #studio .bar.noteBar{margin-bottom:12px}
+  #studio .noteBar button{color:var(--ink);font-weight:500}
+  #studio .noteBar #new{color:var(--paper)}
+  .noteBar #exportMd{color:var(--accent);background:transparent}
+  #undoReplace{font-size:.91rem;color:var(--accent);background:var(--tint);margin:4px 0 8px}
+  label small{font-size:.84rem;font-weight:400;color:var(--muted);margin-left:4px}
+  #assetHint{margin:14px 0 4px;padding:11px 14px;border:1px solid var(--gold);border-radius:11px;font-size:.9rem;background:var(--tint);display:flex;align-items:center;gap:12px;justify-content:space-between}
+  #matchPhotos{white-space:nowrap;background:var(--ink);color:var(--paper)}
+  #preview .task input{margin:0 .55em 0 0;width:1em;display:inline-block}
+  #preview details.note{padding:14px 18px;border-bottom:0}
+  #preview details.note summary{margin:0}
+  details.guide{font-size:.89rem;color:var(--text);margin:8px 0 0;padding:0;border:0}
+  details.guide summary{color:var(--accent);margin:6px 0 10px}
+  details.guide p{margin:7px 0}
+  details.guide code{background:var(--soft);font-family:Consolas,monospace;padding:.12em .32em}
+  .writing .panels textarea,.writing #preview{border-radius:0 0 12px 12px}
+  @media(max-width:740px){
+    .noteBar{justify-content:flex-start}
+    #studio .noteBar button{flex:1 1 42%;white-space:nowrap}
+    #assetHint{align-items:start;flex-direction:column}
+    #studio>.bar strong{font-size:1.05rem}
+    .format button{padding:5px 8px}
+    #body,#preview{padding:13px}
+    .actions{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  }
+</style>
 </head>
 <body>
 <main class="wrap">
@@ -119,12 +146,13 @@
     <label>首页简介<textarea id="intro" rows="2"></textarea></label>
     <label>关于我<textarea id="about" rows="6"></textarea></label>
   </details>
-  <div class="bar">
+  <div class="bar noteBar">
     <select aria-label="选择文章" id="choose"></select>
     <button id="new">写新文章</button>
-    <button id="import">导入新文章</button><button id="replaceMd">替换当前正文</button><input type="file" accept=".md,.markdown,.txt" hidden id="file">
+    <button id="import">导入新文章</button><button id="replaceMd">替换当前正文</button><button id="exportMd">导出本篇 .md</button><input type="file" accept=".md,.markdown,.txt" hidden id="file">
   </div>
   <section id="form">
+    <button id="undoReplace" hidden>撤销上次正文替换</button>
     <label>文章标题<input id="title" placeholder="给这篇文章起个名字"></label>
     <div class="fields">
       <label>分类<select id="category"></select></label>
@@ -135,10 +163,18 @@
       </select></label>
     </div>
     <label id="customField" hidden>新分类名称<input id="customName" placeholder="例如：数学" autocomplete="off"></label>
+    <label>标签<small>用逗号分隔，显示在文章和归档里</small><input id="tags" placeholder="例如 C++，算法，动态规划"></label>
     <label>摘要<textarea id="summary" rows="2" placeholder="不填时自动截取正文开头"></textarea></label>
-    <div class="writing" data-panel="both"><div class="editHead"><strong>正文</strong><small id="count"></small><div class="seg"><button data-panel="write">写作</button><button data-panel="both" aria-pressed="true">分栏</button><button data-panel="read">预览</button></div></div><div class="format"><button data-md="heading">标题</button><button data-md="bold"><b>加粗</b></button><button data-md="code">代码块</button><button data-md="math">公式</button><button data-md="table">表格</button><button data-md="link">链接</button></div><div class="panels"><textarea id="body" aria-label="正文" rows="15" placeholder="支持 Markdown 标题、加粗、列表、引用、链接和代码块"></textarea><article id="preview" class="prose"></article></div></div>
+    <div class="writing" data-panel="both"><div class="editHead"><strong>正文</strong><small id="count"></small><div class="seg"><button data-panel="write">写作</button><button data-panel="both" aria-pressed="true">分栏</button><button data-panel="read">预览</button></div></div><div class="format"><button data-md="heading">标题</button><button data-md="bold"><b>加粗</b></button><button data-md="mark">高亮</button><button data-md="note">提示框</button><button data-md="code">代码块</button><button data-md="math">公式</button><button data-md="table">表格</button><button data-md="link">链接</button></div><div class="panels"><textarea id="body" aria-label="正文" rows="15" placeholder="支持 Markdown 标题、加粗、列表、引用、链接和代码块"></textarea><article id="preview" class="prose"></article></div></div>
+    <div id="assetHint" hidden><span id="assetNames" role="status"></span><button id="matchPhotos">匹配本地图片</button><input type="file" id="localFiles" accept="image/jpeg,image/png,image/webp" multiple hidden></div>
     <div class="toolbar"><button id="insert">插入图片</button><button id="cover">上传封面</button><input type="file" id="photo" accept="image/jpeg,image/png,image/webp" hidden></div>
-    <p class="help">图片会压缩后随文章上传。公式用 $x^2$ 或两对双美元符号包裹。Obsidian 本地附件请单独插入。</p>
+    <p class="help">可以直接粘贴截图。图片会压缩为 JPG，确认发布时上传。</p>
+    <details class="guide"><summary>怎么导入和更新 Obsidian 笔记？</summary>
+      <p>新文章可从 Markdown 文首属性读取 <code>title</code>、<code>date</code>、<code>category</code>、<code>tags</code> 和 <code>summary</code>。日期写成 YYYY-MM-DD，标签可用列表。未识别的文首属性会略过。</p>
+      <p>更新已发布的文章时，先选中旧文，再点「替换当前正文」。原链接、分类和封面都会保留。检查摘要和图片后再发布。</p>
+      <p>出现本地图片提示时，点「匹配本地图片」，选中对应的 JPG、PNG 或 WebP 文件。仅匹配同名文件，重名请手动插入。未匹配的路径可能显示在文章中。</p>
+      <p>用 <code>[[文章标题|显示名]]</code> 链接站内同名文章，<code>==标重点==</code> 高亮，用 <code>&gt; [!tip]- 提示</code> 折叠提示框。公式用 <code>$x^2$</code> 或 <code>$$x^2$$</code>。</p>
+    </details>
 
   </section>
   <div class="actions">
@@ -147,6 +183,6 @@
   </div>
 </section>
 </main>
-<script src="shared.js?v=5"></script><script src="editor.js?v=5"></script>
+<script src="shared.js?v=6"></script><script src="notebook.js?v=6"></script><script src="editor.js?v=6"></script>
 </body>
 </html>

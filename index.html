@@ -6,8 +6,8 @@
   <meta name="description" content="Prospect 的个人博客，关于数学、编程、学习笔记与生活随想。">
   <title>Prospect 的个人博客</title>
   <link rel="icon" href="cat.svg">
-  <link rel="stylesheet" href="style.css?v=5">
-  <script src="shared.js?v=5" defer></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="shared.js?v=6" defer></script>
   <script>
     // 发布后通过版本号打开最新文章，普通访问按分钟更新内容缓存。
     const version=(new URLSearchParams(location.search).get("v")||"")+"-"+Math.floor(Date.now()/60000);
@@ -16,7 +16,7 @@
     const start=()=>{
       blog=window.BLOG;
       const app=document.createElement("script");
-      app.src="main.js?v=5";document.head.append(app);
+      app.src="main.js?v=6";document.head.append(app);
     };
     articles.onload=start;
     articles.onerror=()=>document.getElementById("page").textContent="文章加载失败，请刷新后重试。";
@@ -43,7 +43,7 @@
   <main class="wrap" id="page" tabindex="-1"></main>
   <footer class="wrap end"><span id="copyright"></span><a target="_blank" rel="noopener noreferrer" href="https://github.com/Prospect0430" id="github">GitHub</a></footer>
   <dialog id="searchBox" aria-label="搜索文章与章节">
-    <div class="searchHead"><span id="glass"></span><input type="search" placeholder="搜索文章、分类或正文…" aria-label="搜索关键词" autocomplete="off"><button class="round" aria-label="关闭搜索"></button></div>
+    <div class="searchHead"><span id="glass"></span><input type="search" placeholder="搜索文章、标签或表格内容…" aria-label="搜索关键词" autocomplete="off"><button class="round" aria-label="关闭搜索"></button></div>
     <div id="results"></div>
   </dialog>
   <dialog id="photoBox" aria-label="查看大图"><button class="round" aria-label="关闭大图"></button><img alt=""></dialog>

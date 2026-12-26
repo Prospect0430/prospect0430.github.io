@@ -18,6 +18,7 @@ const icons = {
   copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5q-2 0-2 2v9q0 1 1 1h1"/>',
   up:'<path d="m5 14 7-7 7 7"/>',
   size:'<path d="m2 19 6-15 6 15M4 14h8m4-2q6-2 6 2v5m0-4q-7-1-6 3 1 3 6-1"/>',
+  print:'<path d="M6 8V3h12v5M6 17H3V8h18v9h-3"/><path d="M6 14h12v7H6zM17 11h1"/>',
   reset:'<path d="M3 10a9 9 0 1 1 1 7M3 5v5h5"/>'
 };
 const icon = name => '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>';
@@ -95,11 +96,17 @@ function buildIndex(){
   const temp=document.createElement("template");
   indexCache=posts.map(p=>{
     temp.innerHTML=markdown(p.body);
-    const parts=[{heading:"",text:"",section:0}];
+    const parts=[{heading:"",text:"",section:0,rows:[]}];
+    let row=0;
     for(const block of temp.content.children){
-      if(block.matches("h2,h3"))parts.push({heading:block.textContent.trim(),text:"",section:parts.length});
-      const text=block.querySelector("table") ? all("tr",block).map(row=>all("td,th",row).map(c=>c.textContent).join(" ")).join(" "):block.textContent;
-      parts.at(-1).text+=" "+text.replace(/\s+/g," ");
+      if(block.matches("h2,h3"))parts.push({heading:block.textContent.trim(),text:"",section:parts.length,rows:[]});
+      const part=parts.at(-1);
+      if(block.querySelector("table")){
+        for(const tr of all("tr",block)){
+          const text=all("td,th",tr).map(c=>c.textContent).join(" ").trim();
+          part.rows.push({row:++row,text});
+        }
+      }else part.text+=" "+block.textContent.replace(/\s+/g," ");
     }
     return {p,parts};
   });
@@ -112,26 +119,39 @@ function highlight(text,term){
 }
 function lookup(term){
   const hit=[],bodyHits=[];
+  const snippet=(text,i)=>{
+    const start=Math.max(0,i-20);
+    return (start?"…":"")+text.slice(start,i+term.length+48).trim();
+  };
   for(const {p,parts} of buildIndex()){
-    const match=!term||[p.title,p.category,p.date,summaryOf(p)].some(v=>v.toLowerCase().includes(term));
-    if(match)hit.push({p,section:0,hint:p.category+" · "+summaryOf(p)});
+    const tags=tagsFor(p).map(t=>"#"+t).join(" ");
+    const match=!term||[p.title,p.category,p.date,tags,summaryOf(p)].some(v=>v.toLowerCase().includes(term));
+    if(match)hit.push({p,section:0,hint:p.category+" · "+(term&&tags.toLowerCase().includes(term)?tags:summaryOf(p))});
     if(!term)continue;
-    for(const {text,section,heading} of parts){
+    for(const {text,section,heading,rows} of parts){
       const i=text.toLowerCase().indexOf(term);
-      if(i<0 || (!section&&match))continue;
-      const start=Math.max(0,i-20);
-      bodyHits.push({p,section,heading,rank:heading.toLowerCase().includes(term)?0:1,
-        hint:(start?"…":"")+text.slice(start,i+term.length+42).trim()});
+      const titleHit=heading.toLowerCase().includes(term);
+      if(titleHit||(i>=0&&(section||!match))){
+        bodyHits.push({p,section,heading,rank:titleHit?0:1,hint:snippet(text,i)});
+      }
+      if(titleHit)continue;
+      for(const r of rows){
+        const j=r.text.toLowerCase().indexOf(term);
+        if(j>=0)bodyHits.push({p,section,heading,row:r.row,rank:2,hint:snippet(r.text,j)});
+      }
     }
   }
   return hit.concat(bodyHits.sort((a,b)=>a.rank-b.rank));
+}
+function resultURL(p,section,row){
+  return postURL(p)+((section||row)?"?s="+section+(row?"&amp;r="+row:""):"");
 }
 function matches(){
   const term=query.value.trim().toLowerCase();
   const rows=lookup(term);
   $("#results").innerHTML=`<p class="results-label">${term ? rows.length+" 个结果" : "最近发布"}</p>`+
-    (rows.map(({p,section,heading,hint})=>`<a class="result" href="${postURL(p)+(section?"?s="+section:"")}">
-    <strong>${highlight(p.title,term)}${heading?" · "+highlight(heading,term):""}</strong><small>${highlight(hint,term)}</small></a>`).join("")||
+    (rows.map(({p,section,heading,hint,row})=>`<a class="result" href="${resultURL(p,section,row)}">
+    <strong>${highlight(p.title,term)}${heading?" · "+highlight(heading,term):""}</strong><small>${row?'<span class="tableHit">表格</span>':""}${highlight(hint,term)}</small></a>`).join("")||
     '<p class="empty">没有找到，试试更短的关键词。</p>');
   $("#results").scrollTop=0;
 }
@@ -146,7 +166,7 @@ box.addEventListener("keydown",e=>{
   }
 });
 document.addEventListener("keydown",e=>{
-  if(!box.open&&!photo.open&&!e.isComposing&&(e.key==="/"||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"))){
+  if(!box.open&&!photo.open&&!$("#tocDialog")?.open&&!e.target.closest?.("input,textarea")&&!e.isComposing&&(e.key==="/"||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"))){
     e.preventDefault();$("#search").click();
   }
 });
@@ -170,17 +190,78 @@ function card(p){
       <div class="summary">${details(p)}<h3>${esc(p.title)}</h3><p>${esc(summaryOf(p))}</p></div>
     </a>${markButton(p)}</article>`;
 }
+// 章节按标题保存。顺序改变后重新匹配，标题已被删除时保留返回原文的入口。
+let pins=getPref("sections",[]);
+if(!Array.isArray(pins))pins=[];
+function isPinned(p,label,n){
+  return pins.some(v=>v.id===p.id&&v.label===label&&v.n===n);
+}
+function sectionNames(headings){
+  const seen=new Map();
+  return headings.map(label=>{
+    const n=(seen.get(label)||0)+1;seen.set(label,n);
+    return {label,n};
+  });
+}
+function pinList(){
+  if(!pins.length)return "";
+  const articles=new Map(buildIndex().map(({p,parts})=>[p.id,{p,names:sectionNames(parts.slice(1).map(x=>x.heading))}]));
+  return `<section class="pinShelf"><h2>章节书签</h2>${pins.map(({id,label,n},i)=>{
+    const a=articles.get(id);
+    const pos=a?a.names.findIndex(x=>x.label===label&&x.n===n):-1;
+    const url=a?postURL(a.p)+(pos>=0?"?s="+(pos+1):""):"#/archive";
+    return `<div class="pinRow"><a href="${url}">${icon("bookmark")}<span><b>${esc(label)}</b><small>${a?esc(a.p.title)+(pos<0?" · 章节已更改，查看原文":""):"原文已移除，查看归档"}</small></span></a>
+      ${btn("close","移除章节书签",'data-unpin="'+i+'"')}</div>`;
+  }).join("")}</section>`;
+}
+function savePins(note){
+  toast(setPref("sections",pins)?note:"浏览器无法持久保存书签");
+}
+function togglePin(button){
+  const {p,names}=reading;
+  const {label,n}=names[Number(button.dataset.pin)-1];
+  const removing=isPinned(p,label,n);
+  if(removing)pins=pins.filter(v=>v.id!==p.id||v.label!==label||v.n!==n);
+  else pins.unshift({id:p.id,label,n});
+  const tip=removing?"收藏本节":"取消章节收藏";
+  button.setAttribute("aria-pressed",String(!removing));button.setAttribute("aria-label",tip);button.title=tip;
+  savePins(removing?"已移除章节书签":"已保存到「收藏」的章节书签");
+}
+function continuation(){
+  const recent=posts.filter(p=>{
+    const pos=progress[p.id];
+    return pos?.at&&pos.ratio>.03&&pos.ratio<.98;
+  }).sort((a,b)=>progress[b.id].at-progress[a.id].at)[0];
+  if(!recent)return "";
+  const pos=progress[recent.id];
+  return `<div class="continueLine">
+    <a href="${postURL(recent)}?resume=1">${icon("book")}<b>继续阅读</b><span>${esc(recent.title)}</span><small>${Math.round(pos.ratio*100)}%</small></a>
+    ${btn("close","隐藏本次阅读提示",'id="hideContinue"')}</div>`;
+}
+function tagShelf(){
+  const names=[...new Set(posts.flatMap(tagsFor))];
+  if(!names.length)return "";
+  return `<nav class="tagShelf" aria-label="按标签浏览">
+    <a href="#/archive">${icon("tag")}标签索引</a>
+    <div>${names.slice(0,9).map(t=>`<a href="${tagURL(t)}"># ${esc(t)}</a>`).join("")}</div>
+    <a class="allTags" href="#/archive">查看归档 <span aria-hidden="true">→</span></a>
+  </nav>`;
+}
 function listing(isSaved){
-  const prefix=isSaved?`<div class="section-title"><h1>我的收藏</h1><p>保存在当前浏览器，点击书签可以取消收藏。</p></div>`:hero();
+  const prefix=isSaved?`<div class="section-title"><h1>我的收藏</h1><p>仅保存在当前浏览器。文章和章节可以分别收藏。</p></div>${pinList()}`:hero()+continuation();
   const mode=isSaved?"saved":"home";
   if(listMode!==mode)filter="";
   listMode=mode;
   page.innerHTML=prefix+`<section aria-label="文章列表"><div class="listHead">
-    <h2>${isSaved?"已收藏":"最新文章"}</h2>
+    <h2>${isSaved?"收藏的文章":"最新文章"}</h2>
     <div id="filters" role="group" aria-label="按分类筛选"></div>
     <div id="views" role="group" aria-label="文章布局">
       ${btn("grid","卡片视图",'data-view="grid"')}${btn("list","列表视图",'data-view="rows"')}
-    </div></div><div id="list"></div></section>`;
+    </div></div><div id="list"></div></section>${isSaved?"":tagShelf()}`;
+  if($("#hideContinue"))$("#hideContinue").onclick=()=>{
+    for(const entry of Object.values(progress))delete entry.at;
+    saveProgress();$(".continueLine").remove();
+  };
   if($("#random"))$("#random").onclick=()=>{location.hash=postURL(posts[Math.floor(Math.random()*posts.length)]);};
   showList();
 }
@@ -193,13 +274,28 @@ function showList(){
   const list=$("#list"); list.className=view;
   all("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
   list.innerHTML=pool.filter(p=>!filter||p.category===filter).map(card).join("")||
-    `<div class="empty">${mine?'还没有收藏，去<a href="#/">首页</a>挑一篇喜欢的文章吧。':"还没有文章。"}</div>`;
+    `<div class="empty">${mine?'还没有收藏整篇文章，去<a href="#/">首页</a>挑一篇喜欢的文章吧。':"还没有文章。"}</div>`;
 }
-function archive(){
-  const months=[...new Set(posts.map(p=>p.date.slice(0,7)))];
-  page.innerHTML=`<section class="narrow archive"><div class="section-title"><h1>文章归档</h1><p>共 ${posts.length} 篇文章 · ${new Set(posts.map(p=>p.category)).size} 个分类</p></div>
-    ${months.map(m=>`<section><h2>${esc(m.slice(0,4))} 年 ${Number(m.slice(-2))} 月</h2>
-      ${posts.filter(p=>p.date.startsWith(m)).map(p=>`<div class="archiveRow"><a href="${postURL(p)}"><time>${esc(p.date.slice(5).replace("-","."))}</time><b>${esc(p.title)}</b>${category(p.category)}</a>${markButton(p)}</div>`).join("")}</section>`).join("")}
+// 标签筛选使用可分享的网址，文章原链接保持不变。
+const tagURL=t=>"#/archive?tag="+encodeURIComponent(t);
+function postTags(p){
+  const tags=tagsFor(p);
+  return tags.length?`<div class="postTags">${tags.map(t=>`<a href="${tagURL(t)}"># ${esc(t)}</a>`).join("")}</div>`:"";
+}
+function archive(tag){
+  const counts=new Map();
+  for(const p of posts)for(const t of tagsFor(p))counts.set(t,(counts.get(t)||0)+1);
+  const tags=[...counts].sort((a,b)=>b[1]-a[1]);
+  const visible=tag?posts.filter(p=>tagsFor(p).includes(tag)):posts;
+  const months=[...new Set(visible.map(p=>p.date.slice(0,7)))];
+  const chip=(name,count)=>`<a href="${name?tagURL(name):"#/archive"}"${tag===name?' aria-current="page"':""}>
+    ${name?"# "+esc(name):"全部"}<small>${count}</small></a>`;
+  page.innerHTML=`<section class="narrow archive">
+    <div class="section-title"><h1>文章归档</h1><p>共 ${posts.length} 篇文章 · ${counts.size} 个标签</p></div>
+    ${tags.length?'<nav class="tagIndex" aria-label="按标签筛选">'+chip("",posts.length)+tags.map(([name,count])=>chip(name,count)).join("")+'</nav>':""}
+    ${months.map(m=>`<section class="month"><h2>${esc(m.slice(0,4))} 年 ${Number(m.slice(-2))} 月</h2>
+      ${visible.filter(p=>p.date.startsWith(m)).map(p=>`<div class="archiveRow"><a href="${postURL(p)}"><time>${esc(p.date.slice(5).replace("-","."))}</time><b>${esc(p.title)}</b>${category(p.category)}</a>${markButton(p)}</div>`).join("")}</section>`).join("")||
+      '<p class="empty">这个标签下还没有文章，<a href="#/archive">查看全部</a>。</p>'}
     </section>`;
 }
 
@@ -228,6 +324,46 @@ function decorateCode(root){
     pre.replaceWith(wrapper);wrapper.append(pre);
   });
 }
+function wireContents(headings,p){
+  const names=sectionNames(headings.map(h=>h.textContent.trim()));
+  const toc=headings.map((node,n)=>{
+    node.tabIndex=-1;node.setAttribute("aria-label",names[n].label);
+    const item=names[n],pinned=isPinned(p,item.label,item.n);
+    const controls=document.createElement("span");
+    controls.className="sectionTools";
+    controls.innerHTML=btn("bookmark",pinned?"取消章节收藏":"收藏本节",'data-pin="'+(n+1)+'" aria-pressed="'+pinned+'"')+
+      btn("link","复制本节链接",'data-section-link="'+(n+1)+'"');
+    node.append(controls);
+    return `<a class="${node.localName}" href="${postURL(p)}?s=${n+1}" data-section="${n+1}">${esc(item.label)}</a>`;
+  }).join("");
+  if(toc){
+    const search=names.length>=8?`<label class="tocFind">${icon("search")}<input type="search" placeholder="筛选小节" aria-label="筛选小节"></label>`:"";
+    $("#outline").innerHTML=`<div class="tocTitle">${icon("list")}文章目录<small id="percent">0%</small></div>${search}<nav aria-label="文章目录">${toc}</nav>`;
+    $("#tocDialog").innerHTML=`<div class="tocTitle">文章目录${btn("close","关闭目录")}</div>${search}<nav>${toc}</nav>`;
+    for(const panel of [$("#outline"),$("#tocDialog")]){
+      const input=panel.querySelector("input");
+      if(!input)continue;
+      const nav=panel.querySelector("nav");
+      const message=document.createElement("p");message.textContent="没有匹配的小节";message.hidden=true;
+      nav.append(message);
+      const links=all("a",nav);
+      input.oninput=()=>{
+        const term=input.value.trim().toLowerCase();
+        links.forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(term));
+        message.hidden=links.some(a=>!a.hidden);nav.scrollTop=0;
+      };
+      input.onkeydown=e=>{
+        if(!e.isComposing&&e.key==="Enter"){e.preventDefault();links.find(a=>!a.hidden)?.click();}
+        if(e.key==="Escape"&&input.value){e.preventDefault();input.value="";input.oninput();}
+      };
+    }
+    $("#tocOpen").onclick=()=>$("#tocDialog").showModal();
+    $("#tocDialog").onclick=e=>{if(e.target===$("#tocDialog")||e.target.closest("button,a"))$("#tocDialog").close();};
+  }else{
+    $("#outline").remove();$("#tocOpen").remove();$(".reader").classList.add("single");
+  }
+  return names;
+}
 function article(p){
   const idx=posts.indexOf(p);
   const last=progress[p.id];
@@ -242,9 +378,10 @@ function article(p){
     </div></div>
     <div class="readerLayout">
       <article class="story">
-        <h1>${esc(p.title)}</h1>${details(p)}
+        <h1>${esc(p.title)}</h1>${details(p)}${postTags(p)}
         ${canResume?`<button id="resume">${icon('book')}继续上次阅读 · ${Math.round(last.ratio*100)}%</button>`:""}
         <div class="prose" id="content" style="--reading:${font}px">${markdown(p.body)}</div>
+        <div class="paperTools"><button id="printPost">${icon("print")}打印 / 另存为 PDF</button></div>
         <div class="neighbors">${neighbor(posts[idx+1],"上一篇")}${neighbor(posts[idx-1],"下一篇")}</div>
       </article>
       <aside id="outline"></aside>
@@ -254,19 +391,9 @@ function article(p){
   const content=$("#content");
   decorateCode(content);
   const headings=all("h2,h3",content);
-  const toc=headings.map((node,n)=>{
-    node.tabIndex=-1;
-    return `<a class="${node.localName}" href="${postURL(p)}?s=${n+1}" data-section="${n+1}">${esc(node.textContent)}</a>`;
-  }).join("");
-  if(toc){
-    $("#outline").innerHTML=`<div class="tocTitle">${icon("list")}文章目录<small id="percent">0%</small></div><nav aria-label="文章目录">${toc}</nav>`;
-    $("#tocDialog").innerHTML=`<div class="tocTitle">文章目录${btn("close","关闭目录")}</div><nav>${toc}</nav>`;
-    $("#tocOpen").onclick=()=>$("#tocDialog").showModal();
-    $("#tocDialog").onclick=e=>{if(e.target===$("#tocDialog")||e.target.closest("button,a"))$("#tocDialog").close();};
-  }else{
-    $("#outline").remove();$("#tocOpen").remove();$(".reader").classList.add("single");
-  }
-  reading={headings,links:all("#outline a"),current:-1,content,p,ratio:0};
+  const names=wireContents(headings,p);
+  reading={headings,names,links:all("#outline a"),current:-1,content,p,ratio:0};
+  $("#printPost").onclick=()=>window.print();
   $(".progress").hidden=false;
   $("#size").onclick=()=>{
     const hidden=$("#sizes").hidden=!$("#sizes").hidden;
@@ -304,11 +431,11 @@ function updatePosition(){
       link.setAttribute("aria-current","location");
       const nav=link.parentElement;
       const y=link.offsetTop-nav.scrollTop;
-      if(y<0||y+link.offsetHeight>nav.clientHeight)nav.scrollTop=link.offsetTop-52;
+      if(!link.hidden&&(y<0||y+link.offsetHeight>nav.clientHeight))nav.scrollTop=link.offsetTop-52;
     }
   }
   if(ratio>.025||reading.ratio>.025){
-    progress[p.id]={ratio};
+    progress[p.id]={ratio,at:Date.now()};
     clearTimeout(idle);idle=setTimeout(saveProgress,450);
   }
   reading.ratio=ratio;
@@ -322,24 +449,38 @@ async function copy(value,success){
   try{await navigator.clipboard.writeText(value);toast(success);}
   catch{window.prompt("请手动复制",value);}
 }
-function jump(section){
-  const target=reading?.headings[Number(section)-1];
-  if(target){
+function jump(params){
+  const opts=new URLSearchParams(params);
+  const section=Number(opts.get("s")),row=Number(opts.get("r"));
+  const target=reading?.headings[section-1];
+  const match=row>0&&reading?all("table tr",reading.content)[row-1]:null;
+  const previous=$("#content tr.matched");
+  if(previous)previous.classList.remove("matched");
+  if(match){
+    match.classList.add("matched");match.tabIndex=-1;
+    match.scrollIntoView({block:"center",inline:"nearest"});match.focus({preventScroll:true});
+  }else if(target){
     target.scrollIntoView({block:"start"});target.focus({preventScroll:true});
-  }else window.scrollTo(0,0);
+  }else if(opts.get("resume")==="1"&&$("#resume"))$("#resume").click();
+  else window.scrollTo(0,0);
   scheduleProgress();
 }
 document.addEventListener("click",e=>{
   const button=e.target.closest("button"),link=e.target.closest("a");
   if(link?.hash && link.origin===location.origin && link.pathname===location.pathname && link.hash===location.hash && !e.ctrlKey&&!e.metaKey){
     if(link.hash==="#/" && $("#filters")){filter="";showList();}
-    if(link.hash.startsWith("#/")){e.preventDefault();requestAnimationFrame(()=>jump(new URLSearchParams(link.hash.split("?")[1]).get("s")));}
+    if(link.hash.startsWith("#/")){e.preventDefault();requestAnimationFrame(()=>jump(link.hash.split("?")[1]));}
   }
   if($("#sizes")&&!e.target.closest("#size,#sizes")){
     $("#sizes").hidden=true;$("#size").setAttribute("aria-expanded","false");
   }
   if(!button)return;
   const data=button.dataset;
+  if(data.unpin!==undefined){
+    pins.splice(Number(data.unpin),1);savePins("已移除章节书签");listing(true);return;
+  }
+  if(data.pin&&reading)return togglePin(button);
+  if(data.sectionLink&&reading)return copy(location.origin+location.pathname+postURL(reading.p)+"?s="+data.sectionLink,"本节链接已复制");
   if(data.mark)return toggleMark(button);
   if("filter" in data){
     const n=all("[data-filter]").indexOf(button);
@@ -357,8 +498,8 @@ function render(){
   if(box.open)box.close();
   if(photo.open)photo.close();
   const [route,params]=(location.hash||"#/").split("?");
-  const section=new URLSearchParams(params).get("s");
-  if(activePost&&postURL(activePost)===route){jump(section);return;}
+  const tag=new URLSearchParams(params).get("tag")||"";
+  if(activePost&&postURL(activePost)===route){jump(params);return;}
   reading=null;activePost=null;$(".progress").hidden=true;
   const post=posts.find(p=>route===postURL(p));
   const navRoute=post?"#/":route;
@@ -366,7 +507,7 @@ function render(){
     if(a.hash===navRoute)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   }
   let title="";
-  if(route==="#/archive"){title="归档";archive();}
+  if(route==="#/archive"){title=tag?"#"+tag+" · 归档":"归档";archive(tag);}
   else if(route==="#/about"){
     title="关于";
     page.innerHTML=`<section class="narrow about">
@@ -379,8 +520,18 @@ function render(){
   else{title="未找到文章";page.innerHTML='<div class="empty">这里没有文章，<a href="#/">返回首页</a></div>';}
   document.title=(title?title+" · ":"")+blog.name+" 的个人博客";
   typeset(page);
-  jump(section);
+  jump(params);
 }
+let foldedNotes=[];
+window.addEventListener("beforeprint",()=>{
+  if(!reading)return;
+  foldedNotes=all("#content details:not([open])");
+  foldedNotes.forEach(el=>el.open=true);
+  all("#content img").forEach(img=>img.loading="eager");
+});
+window.addEventListener("afterprint",()=>{
+  foldedNotes.forEach(el=>el.open=false);foldedNotes=[];scheduleProgress();
+});
 window.addEventListener("hashchange",render);
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
 if("scrollRestoration" in history)history.scrollRestoration="manual";
