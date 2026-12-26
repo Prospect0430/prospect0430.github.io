@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>编辑博客</title>
+  <link rel="icon" href="cat.svg">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    main.wrap {max-width:780px;padding:26px 0 64px}
+    .bar {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    h1 {font-size:1.6rem;display:flex;gap:10px;align-items:center}
+    label,summary {font-weight:600;display:block;margin:16px 0 6px}
+    summary {display:list-item;cursor:pointer}
+    details {padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+    input,select,textarea {display:block;width:100%;padding:.62em .8em;background:var(--paper);border:1px solid var(--muted);border-radius:9px;font-weight:400;margin-top:5px}
+    textarea {resize:vertical}
+    button,.action {font-size:.95rem;background:var(--soft);padding:7px 15px;border-radius:9px;font-weight:500;cursor:pointer;margin:0}
+    .primary {background:var(--ink)}
+    .fields {display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+    .fields>* {min-width:0}
+    .help,#status {color:var(--text);font-size:.94rem}
+    #status {padding-top:8px}
+    .actions {position:sticky;bottom:0;padding:14px 0;background:var(--paper);border-top:1px solid var(--line);margin-top:18px}
+    .actions .bar {justify-content:flex-start;margin:0}
+    #delete {color:#ba553d;margin-left:auto}
+    [hidden] {display:none}
+    #preview {margin-bottom:18px}
+    #choose {flex:1;width:0;min-width:145px;margin:0}
+    .action:focus-within {outline:2px solid var(--gold)}
+    @media(max-width:580px){.fields{grid-template-columns:1fr 1fr;gap:3px 12px}.fields label:last-child{grid-column:1/-1}.bar{gap:7px}button,.action{font-size:.88rem;padding:7px 9px}}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <div class="bar"><h1><img width="36" src="cat.svg" alt="">编辑博客</h1><a href="index.html">返回首页</a></div>
+  <p class="help" id="hint">保存后仅在当前浏览器生效。请定期导出 blog.js 备份，清除浏览器数据会丢失修改。</p>
+  <details id="profile"><summary>昵称、首页简介和关于我</summary>
+    <label>昵称<input id="name" maxlength="24"></label>
+    <label>首页简介<textarea id="intro" rows="2"></textarea></label>
+    <label>关于我<textarea id="about" rows="6"></textarea></label>
+  </details>
+  <div class="bar">
+    <select aria-label="选择文章" id="choose"></select>
+    <button id="new">写新文章</button>
+    <button id="import">导入 .md</button><input type="file" accept=".md,.markdown,.txt" hidden id="file">
+  </div>
+  <section id="form">
+    <label>文章标题<input id="title" placeholder="给这篇文章起个名字"></label>
+    <div class="fields">
+      <label>分类<input id="category" list="categories"><datalist id="categories"></datalist></label>
+      <label>日期<input type="date" id="date"></label>
+      <label>封面<select id="image">
+        <option value="images/notes.jpg">阳光与笔记本</option><option value="images/code.jpg">电脑与黑猫</option>
+        <option value="images/ride.jpg">乡间骑行</option><option value="images/math.jpg">数学曲面</option>
+      </select></label>
+    </div>
+    <label>摘要<textarea id="summary" rows="2" placeholder="不填时自动截取正文开头"></textarea></label>
+    <label>正文<textarea id="body" rows="12" placeholder="支持 Markdown 标题、加粗、列表、引用、链接和代码块"></textarea></label>
+    <details><summary>预览正文</summary><article class="prose" id="preview"></article></details>
+  </section>
+  <div class="actions">
+    <div class="bar"><button id="save" class="primary">保存到此浏览器</button><button id="download">导出 blog.js</button><button id="delete">删除本篇</button></div>
+    <p role="status" id="status"></p>
+  </div>
+  <details id="resetPanel"><summary>恢复网站原版</summary><p>移除此浏览器中的全部修改，重新读取网站的 blog.js。建议先导出备份。</p><button id="reset">清除本地修改</button></details>
+</main>
+<script src="blog.js"></script><script src="shared.js"></script><script src="editor.js"></script>
+</body>
+</html>
