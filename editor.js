@@ -17,16 +17,38 @@ function shortenPhotos(body){
 function preview() {
   $("#preview").innerHTML=markdown(expandPhotos($("#body").value)); typeset($("#preview"));
 }
+function fillCategories(){
+  const names=new Set(["学习笔记","编程","随笔",...blog.posts.map(a=>a.category.trim())]);
+  const menu=$("#category");
+  menu.innerHTML=[...names].filter(c=>c && c!=="全部").map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("")+'<option value="">＋ 新增分类</option>';
+  $("#customName").value="";
+  $("#customField").hidden=true;
+}
+$("#category").onchange=e=>{
+  if(!activeSession||!active)return;
+  const name=e.target.value;
+  $("#customField").hidden=!!name;
+  $("#customName").value="";
+  active.category=name;
+  if(!name)$("#customName").focus();
+  changed();
+};
+$("#customName").oninput=e=>{
+  if(!activeSession||!active||$("#category").value)return;
+  active.category=e.target.value.trim();
+  changed();
+};
 function selectPost(p){
   active=p;
   $("#choose").innerHTML=blog.posts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.title||"未命名文章")+'</option>').join("");
   $("#choose").disabled=!p;
   $("#form").hidden=$("#delete").hidden=!p;
-  $("#categories").innerHTML=[...new Set(blog.posts.map(a=>a.category))].map(c=>'<option value="'+esc(c)+'"></option>').join("");
+  fillCategories();
   if(!p) return;
   $("#choose").value=p.id;
   if(!Array.from($("#image").options).some(o=>o.value===p.image)) $("#image").add(new Option("自定义封面",p.image));
   fields.forEach(k=>$("#"+k).value=k==="body"?shortenPhotos(p[k]):p[k]);
+  if(!$("#category").value)$("#customField").hidden=false;
   preview();
 }
 function changed(){
@@ -34,7 +56,7 @@ function changed(){
   message("修改尚未发布。");
 }
 document.addEventListener("input",e=>{
-  if(!activeSession || ![...profile,...fields].includes(e.target.id))return;
+  if(e.target.id==="category" || !activeSession || ![...profile,...fields].includes(e.target.id))return;
   if(profile.includes(e.target.id)) blog[e.target.id]=e.target.value;
   if(active && fields.includes(e.target.id)) active[e.target.id]=e.target.id==="body"?expandPhotos(e.target.value):e.target.value;
   if(e.target.id==="title") $("#choose").selectedOptions[0].textContent=active.title||"未命名文章";
