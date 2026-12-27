@@ -6,8 +6,8 @@
   <meta name="description" content="Prospect 的个人博客，关于数学、编程、学习笔记与生活随想。">
   <title>Prospect 的个人博客</title>
   <link rel="icon" href="cat.svg">
-  <link rel="stylesheet" href="style.css?v=6">
-  <script src="shared.js?v=6" defer></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script src="shared.js?v=8" defer></script>
   <script>
     // 发布后通过版本号打开最新文章，普通访问按分钟更新内容缓存。
     const version=(new URLSearchParams(location.search).get("v")||"")+"-"+Math.floor(Date.now()/60000);
@@ -16,16 +16,16 @@
     const start=()=>{
       blog=window.BLOG;
       const app=document.createElement("script");
-      app.src="main.js?v=6";document.head.append(app);
+      app.src="main.js?v=8";app.onerror=()=>document.getElementById("page").textContent="博客加载失败，请刷新或在系统浏览器中打开。";document.head.append(app);
     };
     articles.onload=start;
     articles.onerror=()=>document.getElementById("page").textContent="文章加载失败，请刷新后重试。";
     document.addEventListener("DOMContentLoaded",()=>document.head.append(articles),{once:true});
   </script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.2/dist/katex.min.css" integrity="sha384-pHXqrv3W6LFGpC4ffQEL90CJmTBI3rdcCWFOTfFiHrD3lMEY5zC3v4hYBhS2YGIi" crossorigin="anonymous">
-<script async src="https://cdn.jsdelivr.net/npm/katex@0.19.2/dist/katex.min.js" integrity="sha384-e3vlPAvhDRdkx+oYeJja1PD+npQ2/+zdMck4nH0/fqHOCK2iDt9S3/RYjeuZwKFJ" crossorigin="anonymous"></script>
+<link id="mathStyle" rel="stylesheet" href="vendor/katex-0.16.47/katex.css">
 </head>
 <body>
+<div id="mathStatus" role="status" hidden></div>
   <a href="#page" class="skip">跳到正文</a>
   <header class="mast wrap">
     <a class="brand" href="#/"><img src="cat.svg" alt=""><span id="brand">Prospect</span></a>

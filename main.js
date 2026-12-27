@@ -28,9 +28,23 @@ const page=$("#page"), box=$("#searchBox"), query=$('#searchBox input'), photo=$
 $(".skip").onclick=e=>{e.preventDefault();page.focus();page.scrollIntoView({block:"start"});};
 const posts=postsByDate();
 const postURL=p=>"#/post/"+encodeURIComponent(p.id);
+// 将文章标识放进查询参数，便于在微信等应用中转发。旧版 # 链接继续可用。
+function shareURL(p,section){
+  return location.origin+location.pathname+"?post="+encodeURIComponent(p.id)+(section?"&s="+encodeURIComponent(section):"");
+}
+function openSharedPost(){
+  const query=new URLSearchParams(location.search),id=query.get("post");
+  const p=posts.find(a=>a.id===id);
+  if(!p||location.hash.startsWith("#/"))return;
+  const section=query.get("s");
+  const route=postURL(p)+(/^\d+$/.test(section)?"?s="+section:"");
+  try{history.replaceState(null,"",location.pathname+route);}
+  catch{location.hash=route;}
+}
+openSharedPost();
 const all=(selector,root=document)=>[...root.querySelectorAll(selector)];
 function getPref(k,fallback){
-  try { return JSON.parse(localStorage.getItem(key+"-"+k))??fallback; }catch{return fallback;}
+  try { const value=JSON.parse(localStorage.getItem(key+"-"+k));return value==null?fallback:value; }catch{return fallback;}
 }
 function setPref(k,v){
   try{localStorage.setItem(key+"-"+k,JSON.stringify(v));return true;}catch{return false;}
@@ -51,7 +65,7 @@ function category(c){
   const [name,tone]=({__proto__:null,"编程":["code","blue"],"随笔":["pen","orange"],"学习笔记":["book","green"]})[c]||["tag","violet"];
   return `<span class="badge ${tone}">${icon(name)}${esc(c)}</span>`;
 }
-const details=p=>`<div class="meta">${category(p.category)}<time datetime="${esc(p.date)}">${esc(p.date.replaceAll('-','.'))}</time><span class="duration">${icon("clock")}${minutes(p.body)} 分钟</span></div>`;
+const details=p=>`<div class="meta">${category(p.category)}<time datetime="${esc(p.date)}">${esc(p.date.replace(/-/g,'.'))}</time><span class="duration">${icon("clock")}${minutes(p.body)} 分钟</span></div>`;
 function markButton(p){
   const on=saved.has(p.id);
   return btn("bookmark",on?"取消收藏":"收藏文章",`data-mark="${esc(p.id)}" aria-pressed="${on}"`);
@@ -95,12 +109,12 @@ function buildIndex(){
   if(indexCache)return indexCache;
   const temp=document.createElement("template");
   indexCache=posts.map(p=>{
-    temp.innerHTML=markdown(p.body);
+    temp.innerHTML=markdown(p.body,false,p);
     const parts=[{heading:"",text:"",section:0,rows:[]}];
     let row=0;
     for(const block of temp.content.children){
       if(block.matches("h2,h3"))parts.push({heading:block.textContent.trim(),text:"",section:parts.length,rows:[]});
-      const part=parts.at(-1);
+      const part=parts[parts.length-1];
       if(block.querySelector("table")){
         for(const tr of all("tr",block)){
           const text=all("td,th",tr).map(c=>c.textContent).join(" ").trim();
@@ -159,14 +173,14 @@ $("#search").onclick=()=>{query.value="";matches();box.showModal();query.focus()
 query.oninput=matches;
 box.addEventListener("keydown",e=>{
   if(e.isComposing)return;
-  if(e.key==="Enter"&&e.target===query){e.preventDefault();$("#results a")?.click();}
+  if(e.key==="Enter"&&e.target===query){e.preventDefault();const first=$("#results a");if(first)first.click();}
   if(["ArrowDown","ArrowUp"].includes(e.key)){
     const rows=[query,...all("#results a")];
     e.preventDefault();rows[(rows.indexOf(e.target)+(e.key==="ArrowDown"?1:-1)+rows.length)%rows.length].focus();
   }
 });
 document.addEventListener("keydown",e=>{
-  if(!box.open&&!photo.open&&!$("#tocDialog")?.open&&!e.target.closest?.("input,textarea")&&!e.isComposing&&(e.key==="/"||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"))){
+  if(!box.open&&!photo.open&&!($("#tocDialog")||{}).open&&!e.target.closest("input,textarea")&&!e.isComposing&&(e.key==="/"||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"))){
     e.preventDefault();$("#search").click();
   }
 });
@@ -182,7 +196,7 @@ function hero(){
     </div></section>`;
 }
 function card(p){
-  const ratio=progress[p.id]?.ratio || 0;
+  const ratio=(progress[p.id]||{}).ratio || 0;
   return `<article class="card">
     <a href="${postURL(p)}">
       <div class="cover"><img src="${esc(p.image||"images/notes.jpg")}" alt="" loading="lazy">
@@ -210,7 +224,7 @@ function pinList(){
     const a=articles.get(id);
     const pos=a?a.names.findIndex(x=>x.label===label&&x.n===n):-1;
     const url=a?postURL(a.p)+(pos>=0?"?s="+(pos+1):""):"#/archive";
-    return `<div class="pinRow"><a href="${url}">${icon("bookmark")}<span><b>${esc(label)}</b><small>${a?esc(a.p.title)+(pos<0?" · 章节已更改，查看原文":""):"原文已移除，查看归档"}</small></span></a>
+    return `<div class="pinRow"><a href="${url}">${icon("bookmark")}<span><b>${headingText(label)}</b><small>${a?esc(a.p.title)+(pos<0?" · 章节已更改，查看原文":""):"原文已移除，查看归档"}</small></span></a>
       ${btn("close","移除章节书签",'data-unpin="'+i+'"')}</div>`;
   }).join("")}</section>`;
 }
@@ -230,7 +244,7 @@ function togglePin(button){
 function continuation(){
   const recent=posts.filter(p=>{
     const pos=progress[p.id];
-    return pos?.at&&pos.ratio>.03&&pos.ratio<.98;
+    return pos&&pos.at&&pos.ratio>.03&&pos.ratio<.98;
   }).sort((a,b)=>progress[b.id].at-progress[a.id].at)[0];
   if(!recent)return "";
   const pos=progress[recent.id];
@@ -239,7 +253,7 @@ function continuation(){
     ${btn("close","隐藏本次阅读提示",'id="hideContinue"')}</div>`;
 }
 function tagShelf(){
-  const names=[...new Set(posts.flatMap(tagsFor))];
+  const names=[...new Set([].concat(...posts.map(tagsFor)))];
   if(!names.length)return "";
   return `<nav class="tagShelf" aria-label="按标签浏览">
     <a href="#/archive">${icon("tag")}标签索引</a>
@@ -310,7 +324,8 @@ function decorateCode(root){
     if(/^(cpp|c\+\+|c|cc)$/i.test(lang)){
       const pattern=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#\s*(?:include|define|pragma)|\b(?:int|size_t|long|bool|float|char|short|double|unsigned|void|const|auto|vector|string|struct|class|true|false|return|new|break|continue|namespace|using|while|for|if|else|switch|case|template|typename|nullptr|static|public|private|std)\b|\b\d+\b/g;
       let start=0,html="";
-      for(const match of text.matchAll(pattern)){
+      let match;
+      while((match=pattern.exec(text))!==null){
         const word=match[0];
         const type=word.startsWith("/")?"comment":/^["']/.test(word)?"string":/^\d/.test(word)?"number":"keyword";
         html+=esc(text.slice(start,match.index))+`<span class="${type}">${esc(word)}</span>`;
@@ -319,8 +334,9 @@ function decorateCode(root){
       code.innerHTML=html+esc(text.slice(start));
     }
     const wrapper=document.createElement("div");
-    wrapper.className="codebox";
-    wrapper.innerHTML=`<div><span>${esc(lang==="cpp"?"C++":lang||"代码")}</span><button data-copy>${icon("copy")}复制</button></div>`;
+    const extract=pre.classList.contains("passage");
+    wrapper.className=extract?"codebox extract":"codebox";
+    wrapper.innerHTML=`<div><span>${esc(extract?"摘记":lang==="cpp"?"C++":lang||"代码")}</span><button data-copy>${icon("copy")}复制</button></div>`;
     pre.replaceWith(wrapper);wrapper.append(pre);
   });
 }
@@ -334,7 +350,7 @@ function wireContents(headings,p){
     controls.innerHTML=btn("bookmark",pinned?"取消章节收藏":"收藏本节",'data-pin="'+(n+1)+'" aria-pressed="'+pinned+'"')+
       btn("link","复制本节链接",'data-section-link="'+(n+1)+'"');
     node.append(controls);
-    return `<a class="${node.localName}" href="${postURL(p)}?s=${n+1}" data-section="${n+1}">${esc(item.label)}</a>`;
+    return `<a class="${node.localName}" href="${postURL(p)}?s=${n+1}" data-section="${n+1}">${headingText(item.label)}</a>`;
   }).join("");
   if(toc){
     const search=names.length>=8?`<label class="tocFind">${icon("search")}<input type="search" placeholder="筛选小节" aria-label="筛选小节"></label>`:"";
@@ -353,7 +369,7 @@ function wireContents(headings,p){
         message.hidden=links.some(a=>!a.hidden);nav.scrollTop=0;
       };
       input.onkeydown=e=>{
-        if(!e.isComposing&&e.key==="Enter"){e.preventDefault();links.find(a=>!a.hidden)?.click();}
+        if(!e.isComposing&&e.key==="Enter"){e.preventDefault();const first=links.find(a=>!a.hidden);if(first)first.click();}
         if(e.key==="Escape"&&input.value){e.preventDefault();input.value="";input.oninput();}
       };
     }
@@ -380,7 +396,7 @@ function article(p){
       <article class="story">
         <h1>${esc(p.title)}</h1>${details(p)}${postTags(p)}
         ${canResume?`<button id="resume">${icon('book')}继续上次阅读 · ${Math.round(last.ratio*100)}%</button>`:""}
-        <div class="prose" id="content" style="--reading:${font}px">${markdown(p.body)}</div>
+        <div class="prose" id="content" style="--reading:${font}px">${markdown(p.body,false,p)}</div>
         <div class="paperTools"><button id="printPost">${icon("print")}打印 / 另存为 PDF</button></div>
         <div class="neighbors">${neighbor(posts[idx+1],"上一篇")}${neighbor(posts[idx-1],"下一篇")}</div>
       </article>
@@ -399,7 +415,7 @@ function article(p){
     const hidden=$("#sizes").hidden=!$("#sizes").hidden;
     $("#size").setAttribute("aria-expanded",String(!hidden));
   };
-  $("#share").onclick=()=>copy(location.origin+location.pathname+postURL(p),"文章链接已复制");
+  $("#share").onclick=()=>copy(shareURL(p),"文章链接已复制");
   if(canResume)$("#resume").onclick=()=>{
     const end=content.getBoundingClientRect().bottom+scrollY-innerHeight;
     window.scrollTo(0,Math.max(0,last.ratio*end));
@@ -424,7 +440,7 @@ function updatePosition(){
   for(let i=0;i<headings.length&&headings[i].getBoundingClientRect().top<122;i++)index=i;
   if(ratio>=1)index=headings.length-1;
   if(index!==reading.current){
-    links[reading.current]?.removeAttribute("aria-current");
+    if(links[reading.current])links[reading.current].removeAttribute("aria-current");
     reading.current=index;
     const link=links[index];
     if(link){
@@ -452,7 +468,7 @@ async function copy(value,success){
 function jump(params){
   const opts=new URLSearchParams(params);
   const section=Number(opts.get("s")),row=Number(opts.get("r"));
-  const target=reading?.headings[section-1];
+  const target=reading&&reading.headings[section-1];
   const match=row>0&&reading?all("table tr",reading.content)[row-1]:null;
   const previous=$("#content tr.matched");
   if(previous)previous.classList.remove("matched");
@@ -464,10 +480,17 @@ function jump(params){
   }else if(opts.get("resume")==="1"&&$("#resume"))$("#resume").click();
   else window.scrollTo(0,0);
   scheduleProgress();
+  if((target||match)&&!mathReady){
+    const y=window.scrollY,url=location.hash;
+    window.addEventListener("mathrender",()=>{
+      if(url===location.hash&&Math.abs(window.scrollY-y)<12)jump(params);
+    },{once:true});
+  }
 }
+window.addEventListener("mathrender",scheduleProgress);
 document.addEventListener("click",e=>{
   const button=e.target.closest("button"),link=e.target.closest("a");
-  if(link?.hash && link.origin===location.origin && link.pathname===location.pathname && link.hash===location.hash && !e.ctrlKey&&!e.metaKey){
+  if(link&&link.hash && link.origin===location.origin && link.pathname===location.pathname && link.hash===location.hash && !e.ctrlKey&&!e.metaKey){
     if(link.hash==="#/" && $("#filters")){filter="";showList();}
     if(link.hash.startsWith("#/")){e.preventDefault();requestAnimationFrame(()=>jump(link.hash.split("?")[1]));}
   }
@@ -477,14 +500,14 @@ document.addEventListener("click",e=>{
   if(!button)return;
   const data=button.dataset;
   if(data.unpin!==undefined){
-    pins.splice(Number(data.unpin),1);savePins("已移除章节书签");listing(true);return;
+    pins.splice(Number(data.unpin),1);savePins("已移除章节书签");listing(true);typeset(page);return;
   }
   if(data.pin&&reading)return togglePin(button);
-  if(data.sectionLink&&reading)return copy(location.origin+location.pathname+postURL(reading.p)+"?s="+data.sectionLink,"本节链接已复制");
+  if(data.sectionLink&&reading)return copy(shareURL(reading.p,data.sectionLink),"本节链接已复制");
   if(data.mark)return toggleMark(button);
   if("filter" in data){
     const n=all("[data-filter]").indexOf(button);
-    filter=data.filter;showList();all("[data-filter]")[n]?.focus({preventScroll:true});
+    filter=data.filter;showList();const next=all("[data-filter]")[n];if(next)next.focus({preventScroll:true});
   }
   if(data.view){view=data.view;setPref("view",view);showList();}
   if("copy" in data)copy(button.closest(".codebox").querySelector("code").textContent,"代码已复制");
@@ -497,7 +520,8 @@ document.addEventListener("click",e=>{
 function render(){
   if(box.open)box.close();
   if(photo.open)photo.close();
-  const [route,params]=(location.hash||"#/").split("?");
+  const [rawRoute,params]=(location.hash||"#/").split("?");
+  const route=rawRoute.split("&")[0];
   const tag=new URLSearchParams(params).get("tag")||"";
   if(activePost&&postURL(activePost)===route){jump(params);return;}
   reading=null;activePost=null;$(".progress").hidden=true;

@@ -50,9 +50,16 @@ function preview() {
   clearTimeout(previewTimer);
   const text=editor.value||"";
   $("#count").textContent=text.replace(/\s/g,"").length+" 字 · "+minutes(text)+" 分钟";
-  $("#preview").innerHTML=markdown(expandPhotos(text),true);typeset($("#preview"));
+  $("#preview").innerHTML=markdown(expandPhotos(text),true,active);typeset($("#preview"));
   if($("#assetHint"))pendingImages();
 }
+$("#preview").addEventListener("click",e=>{
+  const link=e.target.closest("a[data-jump]");
+  if(!link)return;
+  e.preventDefault();
+  const pane=$("#preview"),heading=pane.querySelectorAll("h2,h3")[Number(link.dataset.jump)-1];
+  if(heading)pane.scrollTop+=heading.getBoundingClientRect().top-pane.getBoundingClientRect().top-12;
+});
 function fillCategories(){
   const names=new Set(["学习笔记","编程","随笔",...blog.posts.map(a=>a.category.trim())]);
   const menu=$("#category");

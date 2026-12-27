@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>写作台 · Prospect</title><meta name="robots" content="noindex,nofollow">
   <link rel="icon" href="cat.svg">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=8">
   <style>
     main.wrap {max-width:780px;padding:26px 0 64px}
     .bar {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -30,8 +30,7 @@
     .action:focus-within {outline:2px solid var(--gold)}
     @media(max-width:580px){.fields{grid-template-columns:1fr 1fr;gap:3px 12px}.fields label:last-child{grid-column:1/-1}.bar{gap:7px}button,.action{font-size:.88rem;padding:7px 9px}}
   </style>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.2/dist/katex.min.css" integrity="sha384-pHXqrv3W6LFGpC4ffQEL90CJmTBI3rdcCWFOTfFiHrD3lMEY5zC3v4hYBhS2YGIi" crossorigin="anonymous">
-<script async src="https://cdn.jsdelivr.net/npm/katex@0.19.2/dist/katex.min.js" integrity="sha384-e3vlPAvhDRdkx+oYeJja1PD+npQ2/+zdMck4nH0/fqHOCK2iDt9S3/RYjeuZwKFJ" crossorigin="anonymous"></script>
+<link id="mathStyle" rel="stylesheet" href="vendor/katex-0.16.47/katex.css">
   <meta name="referrer" content="no-referrer">
   <style>
     #gate{max-width:510px;margin:8vh auto;padding:0 4px}
@@ -123,6 +122,7 @@
 </style>
 </head>
 <body>
+<div id="mathStatus" role="status" hidden></div>
 <main class="wrap">
   <div class="bar"><h1><img width="36" src="cat.svg" alt="">Prospect · 写作台</h1><a href="index.html">返回首页</a></div>
 
@@ -183,6 +183,6 @@
   </div>
 </section>
 </main>
-<script src="shared.js?v=6"></script><script src="notebook.js?v=6"></script><script src="editor.js?v=6"></script>
+<script src="shared.js?v=8"></script><script src="notebook.js?v=8"></script><script src="editor.js?v=8"></script>
 </body>
 </html>

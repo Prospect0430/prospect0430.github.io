@@ -454,4 +454,62 @@ mark{background:#ffe39e;color:#302617;border-radius:3px}
   .story .prose td code{white-space:normal}
   .story .prose img{max-height:225mm;object-fit:contain}
 }
+/* 手机和窄分栏中的两列表格，左右两栏随可用宽度折行。 */
+.prose .table-scroll{container-type:inline-size}
+@container(max-width:570px){
+  .prose table:has(thead th:nth-child(2):last-child):not(:has(.mathInline,.formula)){table-layout:fixed;overflow-wrap:anywhere}
+  .prose table:has(thead th:nth-child(2):last-child):not(:has(.mathInline,.formula)) :is(th,td){min-width:0;padding:8px}
+  .prose table:has(thead th:nth-child(2):last-child):not(:has(.mathInline,.formula)) th:first-child{width:66%}
+  .prose table:has(thead th:nth-child(2):last-child):not(:has(.mathInline,.formula)) :is(td,th) code{white-space:normal;overflow-wrap:anywhere}
+}
+/* 保留笔记原文与图表源码 */
+.prose .unlinked{color:var(--muted)}
+.prose p:first-child:has(>.unlinked:only-of-type),.prose p:first-child:has(>.unlinked+.unlinked){font-size:.92em;line-height:1.85}
+.prose .codebox.extract{background:var(--surf);border:1px solid var(--line)}
+.prose .codebox.extract>div{background:var(--soft);color:var(--muted);padding:5px 15px}
+.prose .codebox.extract button{color:var(--text)}
+.prose pre.passage{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);background:var(--surf);font-size:1em;line-height:1.87}
+.prose pre.passage code{white-space:inherit;font:inherit;font-size:.94em;letter-spacing:.006em}
+.prose .states{margin:1.2em 0 0;border:1px solid var(--line);border-radius:14px;background:var(--surf);padding:12px 4px}
+.states svg{display:block;width:100%;max-width:540px;margin:auto}
+.states svg text{fill:var(--text);text-anchor:middle;font-size:19px}
+.states svg path{stroke:var(--muted);fill:none;stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round}
+.states .edgeBg{fill:var(--surf)}
+.states svg g text{font-size:21px;font-weight:600;fill:#283433}
+.states .ready rect{fill:#dcecfb}
+.states .running rect{fill:#d9f0df}
+.states .blocked rect{fill:#ffe7bb}
+.graphCode{margin:8px 0 20px}
+.graphCode summary{font-size:.85em;cursor:pointer;color:var(--muted)}
+@media print{
+  .prose .graphCode{display:none}
+  .prose .states{break-inside:avoid}
+  .prose .states svg{print-color-adjust:exact}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* 微信内置浏览器与手机上的公式排版 */
+#mathStatus{position:fixed;z-index:12;bottom:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:9px 14px;background:var(--ink);color:var(--paper);border-radius:12px;font-size:.9rem;box-shadow:var(--shadow)}
+#mathStatus button{margin-left:10px;padding:3px 9px;border-radius:7px;color:#24231f;background:var(--gold)}
+.mathBlock{display:block;max-width:100%;min-width:0}
+.prose .mathBlock>.katex-display{display:block;max-width:100%;margin:.65em 0;padding:.55em 0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.prose .mathBlock>.katex-display>.katex{display:block;min-width:100%;width:max-content;padding:0 .14em;box-sizing:border-box}
+.mathInline{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.12em 0}
+.mathInline>.katex{white-space:nowrap;display:inline-block;vertical-align:baseline}
+.prose .mathInline>.katex{font-size:1.06em}
+.prose .mathBlock .katex,.prose .mathInline .katex{letter-spacing:normal;overflow-wrap:normal;word-break:normal;text-indent:0}
+.prose tr td .mathInline{max-width:none}
+.prose table:has(.mathInline,.formula){table-layout:auto}
+.mathInvalid{background:var(--tint);padding:2px 5px;border-radius:4px}
+#outline .mathInline,#tocDialog .mathInline{font-size:.88em}
+@media(max-width:600px){
+  .prose .mathBlock .katex{font-size:1.02em}
+  .prose .mathBlock>.katex-display{scrollbar-width:thin}
+  .prose .mathBlock>.katex-display::-webkit-scrollbar{height:4px}
+  .prose .mathBlock>.katex-display::-webkit-scrollbar-thumb{border-radius:3px;background:var(--line)}
+}
+@media print{
+  #mathStatus{display:none}
+  .story .mathBlock>.katex-display,.story .mathInline{overflow:visible}
+  .story .mathBlock .katex{font-size:.92em}
+}
