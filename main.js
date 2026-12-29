@@ -8,6 +8,7 @@ const icons = {
   github:'<path stroke="none" fill="currentColor" d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.58.11.8-.24.8-.54v-2.23c-3.23.7-3.91-1.35-3.91-1.35-.53-1.34-1.29-1.7-1.29-1.7-1.06-.73.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.39.98.1-.75.41-1.27.74-1.56-2.58-.29-5.29-1.29-5.29-5.72 0-1.26.45-2.3 1.19-3.11-.12-.3-.52-1.48.12-3.07 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.64 1.59.24 2.77.12 3.07.74.81 1.19 1.85 1.19 3.11 0 4.45-2.72 5.42-5.3 5.71.42.36.79 1.06.79 2.14v3.24c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   list:'<path d="M8.5 5h12M8.5 12h12M8.5 19h12M3 5h1m-1 7h1m-1 7h1"/>',
+  eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3.1"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   dice:'<g transform="rotate(-12 12 12)"><rect x="3.3" y="3.3" width="17.4" height="17.4" rx="4"/><path stroke-width="2.6" d="M8 8h.01M16 16h.01M12 12h.01M8 16h.01M16 8h.01"/></g>',
   bookmark:'<path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.6L5 21Z"/>',
@@ -65,7 +66,7 @@ function category(c){
   const [name,tone]=({__proto__:null,"编程":["code","blue"],"随笔":["pen","orange"],"学习笔记":["book","green"]})[c]||["tag","violet"];
   return `<span class="badge ${tone}">${icon(name)}${esc(c)}</span>`;
 }
-const details=p=>`<div class="meta">${category(p.category)}<time datetime="${esc(p.date)}">${esc(p.date.replace(/-/g,'.'))}</time><span class="duration">${icon("clock")}${minutes(p.body)} 分钟</span></div>`;
+const details=(p,showViews=false)=>`<div class="meta">${category(p.category)}<time datetime="${esc(p.date)}">${esc(p.date.replace(/-/g,'.'))}</time><span class="duration">${icon("clock")}${minutes(p.body)} 分钟</span>${showViews?'<span class="views" id="viewCount" hidden title="本篇浏览量 · 由 Vercount 统计">'+icon("eye")+'<span id="viewNumber"></span></span>':""}</div>`;
 function markButton(p){
   const on=saved.has(p.id);
   return btn("bookmark",on?"取消收藏":"收藏文章",`data-mark="${esc(p.id)}" aria-pressed="${on}"`);
@@ -92,6 +93,7 @@ for(const dialog of [box,photo]){
 }
 function theme(){
   const dark=document.documentElement.classList.contains("night");
+  $('link[rel="icon"]').href=dark?"cat-night.svg":"cat.svg";
   $("#mode").innerHTML=icon(dark?"sun":"moon");
   $("#mode").title=dark?"切换浅色模式":"切换深色模式";
   $("#mode").setAttribute("aria-label",$("#mode").title);
@@ -380,6 +382,56 @@ function wireContents(headings,p){
   }
   return names;
 }
+// 统计按路径区分文章。只传公开文章 ID，忽略分享参数、章节和搜索词。
+const viewRequests=new Map();
+function viewsEnabled(){
+  return location.origin==="https://prospect0430.github.io"&&!getPref("skipViews",false)
+    &&window.navigator?.globalPrivacyControl!==true&&window.navigator?.doNotTrack!=="1";
+}
+async function readViews(id){
+  const k="view-"+id, prior=getPref(k,0);
+  const repeat=prior>0&&Date.now()-prior<30*60*1000;
+  const url=location.origin+"/post/"+encodeURIComponent(id);
+  const endpoint="https://events.vercount.one/api/v2/log";
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),6500);
+  try{
+    const response=await fetch(endpoint+(repeat?"?url="+encodeURIComponent(url):""),{
+      credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,
+      ...(repeat?{method:"GET"}:{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({url,isNewUv:false})})
+    });
+    if(!response.ok)return;
+    const result=await response.json();
+    if(result.status==="error")return;
+    const count=Number((result.data||result).page_pv);
+    if(!Number.isSafeInteger(count)||count<1)return;
+    if(!repeat)setPref(k,Date.now());
+    return count;
+  }finally{
+    clearTimeout(timeout);
+  }
+}
+async function showViews(p){
+  const badge=$("#viewCount"),number=$("#viewNumber");
+  if(!badge||!viewsEnabled())return;
+  if(document.hidden){
+    document.addEventListener("visibilitychange",()=>{
+      if(badge.isConnected&&!document.hidden)showViews(p);
+    },{once:true});
+    return;
+  }
+  try{
+    if(!viewRequests.has(p.id)){
+      viewRequests.set(p.id,readViews(p.id).finally(()=>viewRequests.delete(p.id)));
+    }
+    const n=await viewRequests.get(p.id);
+    if(n&&badge.isConnected){
+      number.textContent=n.toLocaleString("zh-CN")+" 次浏览";
+      badge.hidden=false;
+    }
+  }catch{} // 第三方统计不可用时，保留正常阅读和导航。
+}
 function article(p){
   const idx=posts.indexOf(p);
   const last=progress[p.id];
@@ -394,7 +446,7 @@ function article(p){
     </div></div>
     <div class="readerLayout">
       <article class="story">
-        <h1>${esc(p.title)}</h1>${details(p)}${postTags(p)}
+        <h1>${esc(p.title)}</h1>${details(p,true)}${postTags(p)}
         ${canResume?`<button id="resume">${icon('book')}继续上次阅读 · ${Math.round(last.ratio*100)}%</button>`:""}
         <div class="prose" id="content" style="--reading:${font}px">${markdown(p.body,false,p)}</div>
         <div class="paperTools"><button id="printPost">${icon("print")}打印 / 另存为 PDF</button></div>
@@ -409,6 +461,7 @@ function article(p){
   const headings=all("h2,h3",content);
   const names=wireContents(headings,p);
   reading={headings,names,links:all("#outline a"),current:-1,content,p,ratio:0};
+  showViews(p);
   $("#printPost").onclick=()=>window.print();
   $(".progress").hidden=false;
   $("#size").onclick=()=>{
@@ -537,7 +590,20 @@ function render(){
     page.innerHTML=`<section class="narrow about">
       <img class="cat" src="images/cat.jpg" alt="一只趴在书上打盹的小黑猫">
       <h1>关于我</h1><div class="prose">${markdown(blog.about)}</div>
-      <a class="profileLink" href="https://github.com/Prospect0430" target="_blank" rel="noopener noreferrer">${icon("github")}Prospect0430</a></section>`;
+      <a class="profileLink" href="https://github.com/Prospect0430" target="_blank" rel="noopener noreferrer">${icon("github")}Prospect0430</a>
+      <details class="counterInfo"><summary>浏览量与隐私</summary>
+        <p>文章页通过 <a href="https://www.vercount.one/" target="_blank" rel="noopener noreferrer">Vercount</a> 统计浏览次数。请求包含站点域名和文章编号，服务方也会收到 IP 地址等网络信息。本站不会在请求中附带搜索词、收藏或笔记正文。</p>
+        <p>同一浏览器在 30 分钟内重复打开同一篇文章，只计一次。开启浏览器的“请勿跟踪”或全局隐私控制后，本站会停用统计。</p>
+        <label><input id="skipViews" type="checkbox">在此浏览器中关闭统计并隐藏浏览量</label>
+      </details></section>`;
+    const skip=$("#skipViews");
+    skip.checked=getPref("skipViews",false);
+    skip.onchange=()=>{
+      if(!setPref("skipViews",skip.checked)){
+        skip.checked=!skip.checked;
+        toast("浏览器未能保存设置");
+      }
+    };
   }
   else if(route==="#/"||route==="#/saved"){if(route==="#/saved")title="收藏";listing(route==="#/saved");}
   else if(post){activePost=post;title=post.title;article(post);}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>写作台 · Prospect</title><meta name="robots" content="noindex,nofollow">
   <link rel="icon" href="cat.svg">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <style>
     main.wrap {max-width:780px;padding:26px 0 64px}
     .bar {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -124,7 +124,7 @@
 <body>
 <div id="mathStatus" role="status" hidden></div>
 <main class="wrap">
-  <div class="bar"><h1><img width="36" src="cat.svg" alt="">Prospect · 写作台</h1><a href="index.html">返回首页</a></div>
+  <div class="bar"><h1><img width="36" class="catDay" src="cat.svg" alt=""><img width="36" class="catNight" src="cat-night.svg" alt="">Prospect · 写作台</h1><a href="index.html">返回首页</a></div>
 
 <section id="gate"><div class="gateArt" aria-hidden="true"></div><div class="gateForm">
   <h2>站长登录</h2><p>仅限 Prospect0430 管理博客。使用 GitHub 细粒度令牌验证身份，刷新或退出后需要重新验证。</p>
@@ -183,6 +183,7 @@
   </div>
 </section>
 </main>
-<script src="shared.js?v=8"></script><script src="notebook.js?v=8"></script><script src="editor.js?v=8"></script>
+<script src="shared.js?v=8"></script>
+<script>if(document.documentElement.classList.contains("night"))document.querySelector('link[rel="icon"]').href="cat-night.svg";</script><script src="notebook.js?v=8"></script><script src="editor.js?v=8"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   <meta name="description" content="Prospect 的个人博客，关于数学、编程、学习笔记与生活随想。">
   <title>Prospect 的个人博客</title>
   <link rel="icon" href="cat.svg">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script src="shared.js?v=8" defer></script>
   <script>
     // 发布后通过版本号打开最新文章，普通访问按分钟更新内容缓存。
@@ -16,7 +16,7 @@
     const start=()=>{
       blog=window.BLOG;
       const app=document.createElement("script");
-      app.src="main.js?v=8";app.onerror=()=>document.getElementById("page").textContent="博客加载失败，请刷新或在系统浏览器中打开。";document.head.append(app);
+      app.src="main.js?v=9";app.onerror=()=>document.getElementById("page").textContent="博客加载失败，请刷新或在系统浏览器中打开。";document.head.append(app);
     };
     articles.onload=start;
     articles.onerror=()=>document.getElementById("page").textContent="文章加载失败，请刷新后重试。";
@@ -28,7 +28,7 @@
 <div id="mathStatus" role="status" hidden></div>
   <a href="#page" class="skip">跳到正文</a>
   <header class="mast wrap">
-    <a class="brand" href="#/"><img src="cat.svg" alt=""><span id="brand">Prospect</span></a>
+    <a class="brand" href="#/"><img class="catDay" src="cat.svg" alt=""><img class="catNight" src="cat-night.svg" alt=""><span id="brand">Prospect</span></a>
     <nav aria-label="主导航">
       <a href="#/">首页</a>
       <a href="#/archive">归档</a>
