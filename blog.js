@@ -10,7 +10,7 @@ window.BLOG = {
       "category": "随笔",
       "date": "2026-12-28",
       "image": "images/8bc5d0b8b54f2c273e9c61f7dd264d9ce440b673.jpg",
-      "summary": "三个变元有 $2^3=8$ 种输入。"
+      "summary": "自用"
     },
     {
       "id": "post-1798444927265",
