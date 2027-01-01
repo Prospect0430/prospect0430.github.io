@@ -9,7 +9,7 @@ window.BLOG = {
       "body": "> 集合是后面关系、函数、图论的地基。核心是**运算律**和**包含排斥**。\n> ![配图](images/20274ef2f4b9bc7b15552dfe9bcec6f3cce942e3.jpg)\n> ![配图](images/bd2a306124a3b9a3967f3f77d2825dfcd2ed8146.jpg)\n\n---\n\n## 一、基本概念\n\n| 概念 | 记号 | 说明 |\n|------|------|------|\n| 属于 | $x\\in A$ | 元素与集合 |\n| 子集 | $A\\subseteq B$ | $A$ 的元素都在 $B$ 中 |\n| 真子集 | $A\\subset B$ | 且 $A\\ne B$ |\n| 相等 | $A=B$ | 互相包含 |\n| 空集 | $\\varnothing$ | 不含任何元素，是任何集合的子集 |\n| 幂集 | $P(A)$ | 所有子集组成的集合 |\n| 基数 | $\\lvert A\\rvert$ | 元素个数（有限集） |\n\n**幂集的大小**：\n\n$$\n\\lvert P(A)\\rvert=2^{\\lvert A\\rvert}\n$$\n\n例：$A=\\{a,b\\}$，则\n\n$$\nP(A)=\\{\\varnothing,\\{a\\},\\{b\\},\\{a,b\\}\\}\n$$\n\n---\n\n## 二、笛卡尔积\n\n$$\nA\\times B=\\{(a,b)\\mid a\\in A,\\ b\\in B\\}\n$$\n\n性质：\n\n- $\\lvert A\\times B\\rvert=\\lvert A\\rvert\\cdot\\lvert B\\rvert$\n- $A\\times\\varnothing=\\varnothing$\n- 一般 $A\\times B\\ne B\\times A$\n\n设\n\nA={1,2},B={a,b}A={1,2},B={a,b}\n\n则\n\nA×B={(1,a),(1,b),(2,a),(2,b)}A×B={(1,a),(1,b),(2,a),(2,b)}\n\n---\n\n## 三、集合运算\n\n| 运算  | 定义                                            |\n| --- | --------------------------------------------- |\n| 并   | $A\\cup B=\\{x\\mid x\\in A\\lor x\\in B\\}$         |\n| 交   | $",
       "category": "离散数学，算法",
       "date": "2027-01-01",
-      "image": "images/notes.jpg",
+      "image": "images/1f8c4119c9a5e076514a2446184e868a572b6839.jpg",
       "summary": "离散数学 第三章",
       "tags": [
         "离散数学"
